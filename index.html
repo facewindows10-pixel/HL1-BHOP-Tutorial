@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Half-Life 1 Bhop — Гайды и сборка</title>
+<style>
+:root{--hud-r:255;--hud-g:160;--hud-b:0;--accent:rgb(var(--hud-r),var(--hud-g),var(--hud-b));--accent-dim:rgba(var(--hud-r),var(--hud-g),var(--hud-b),.16);--accent-border:rgba(var(--hud-r),var(--hud-g),var(--hud-b),.55);--bg-dark:#111411;--panel-bg:#1c221c;--panel-inner:#141814;--text-main:#d8e0d8;--text-muted:#8a998a;--border-light:#3d4a3d;--border-dark:#090b09}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0!important}
+body{background:var(--bg-dark);color:var(--text-main);font-family:Tahoma,Verdana,sans-serif;line-height:1.5;padding:16px}
+.container{max-width:960px;margin:0 auto}
+.goldsrc-box{background:var(--panel-bg);border:2px solid;border-color:var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);padding:16px;margin-bottom:14px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-bottom:2px solid var(--accent);padding-bottom:12px;margin-bottom:14px}
+.logo-area{display:flex;align-items:center;gap:12px}
+.lambda-box{width:48px;height:48px;background:#000;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:30px;font-weight:700}
+h1{color:var(--accent);font-size:20px;text-transform:uppercase}
+.subtitle{color:var(--text-muted);font-size:12px}
+.header-controls{display:flex;flex-wrap:wrap;gap:8px}
+.ctrl-panel{background:var(--panel-inner);border:1px solid var(--border-light);padding:7px 10px;font-size:12px}
+.ctrl-label{color:var(--text-muted);font-size:11px;text-transform:uppercase;margin-bottom:5px;display:block}
+.hl-btn{background:var(--panel-bg);color:var(--text-main);border:2px solid;border-color:var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.hl-btn:hover{border-color:var(--accent);color:var(--accent)}
+.hl-btn.active,.hl-btn-accent{background:var(--accent);color:#000;border-color:rgba(255,255,255,.45) rgba(0,0,0,.55) rgba(0,0,0,.55) rgba(255,255,255,.45)}
+.dot{width:8px;height:8px;display:inline-block}
+#adminBar{display:none;background:var(--accent-dim);border:1px solid var(--accent);padding:8px 12px;margin-bottom:14px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.download-section{text-align:center}
+.download-buttons{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.steam-warning{margin-top:10px;border:1px solid var(--accent-border);background:var(--accent-dim);padding:10px;text-align:left;font-size:13px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pen-btn{background:var(--panel-bg);color:var(--accent);border:1px solid var(--accent);padding:4px 8px;cursor:pointer;font-weight:700}
+.pen-btn:hover{background:var(--accent);color:#000}
+#steamScreenshots{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.shot-card{border:1px solid var(--border-light);background:#0d100d;padding:5px}
+.shot-card img{width:100%;max-height:160px;object-fit:cover;display:block}
+.tabs{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap}
+.tab-btn{background:var(--panel-bg);color:var(--accent);border:2px solid;border-color:var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.tab-btn.active{background:var(--accent);color:#000}
+.tab-content{display:none}
+.tab-content.active{display:block}
+h2{color:var(--accent);margin-bottom:10px;font-size:17px;border-left:4px solid var(--accent);padding-left:8px;text-transform:uppercase}
+h3{color:#fff;margin:12px 0 6px;font-size:14px}
+p,li{margin-bottom:8px;font-size:13px}
+ul{padding-left:20px}
+.console-block{background:#0b0e0b;border:1px solid var(--border-light);padding:9px 12px;font-family:Consolas,monospace;color:var(--accent);margin:8px 0;position:relative;font-size:12px}
+.copy-btn{position:absolute;top:5px;right:5px;background:var(--panel-bg);color:var(--text-main);border:1px solid var(--border-light);padding:2px 7px;font-size:11px;cursor:pointer}
+.copy-btn:hover{background:var(--accent);color:#000}
+.key{display:inline-block;background:#273027;border:1px solid #556655;padding:0 5px;font-family:Consolas,monospace;font-size:12px;color:#fff}
+#dropOverlay{display:none;position:fixed;inset:0;background:rgba(10,14,10,.92);z-index:9999;align-items:center;justify-content:center;padding:20px}
+.drop-frame{width:100%;max-width:600px;height:260px;border:3px dashed var(--accent);background:var(--panel-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+.drop-zone-box{border:2px dashed var(--accent-border);background:var(--panel-inner);padding:14px;text-align:center;margin-bottom:10px;cursor:pointer}
+.drop-zone-box:hover{border-color:var(--accent);background:var(--accent-dim)}
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:9000;align-items:center;justify-content:center;padding:16px}
+.modal-window{width:100%;max-width:460px;background:var(--panel-bg);border:2px solid;border-color:var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);padding:14px}
+.modal-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--accent);padding-bottom:8px;margin-bottom:10px;color:var(--accent);font-weight:700;text-transform:uppercase;font-size:13px}
+input,select{width:100%;background:#0d100d;border:1px solid var(--border-light);color:var(--text-main);padding:7px 9px;margin-bottom:8px;font-family:inherit;font-size:13px}
+.video-card{border:1px solid var(--border-light);background:var(--panel-inner);padding:10px;margin-top:8px}
+.badge{display:inline-block;padding:1px 6px;font-size:11px;font-weight:700;background:var(--accent);color:#000;text-transform:uppercase}
+footer{text-align:center;color:var(--text-muted);font-size:12px;margin-top:16px}
+</style>
+</head>
+<body>
+<div id="dropOverlay"><div class="drop-frame"><div style="color:var(--accent);font-size:24px;font-weight:700;letter-spacing:2px;margin-bottom:8px">DROP YOUR FILES</div><p style="color:var(--text-muted)">Отпустите видеофайл (.mp4, .webm, .mkv, .avi, .mov), чтобы загрузить его во вкладку «6. Видео игроков»</p></div></div>
+<div class="container">
+<div class="goldsrc-box">
+<header>
+<div class="logo-area">
+<div class="lambda-box">λ</div>
+<div><h1 class="editable">Half-Life 1 Bhop — Гайды и сборка</h1><div class="subtitle editable">Туториалы по распрыжке, настройка мыши и удобный лаунчер</div></div>
+</div>
+<div class="header-controls">
+<div class="ctrl-panel"><span class="ctrl-label">Цвет HUD / Версия:</span>
+<div style="display:flex;gap:4px;flex-wrap:wrap">
+<button class="hl-btn active" onclick="setHud(255,160,0,this)"><span class="dot" style="background:rgb(255,160,0)"></span>HL1</button>
+<button class="hl-btn" onclick="setHud(0,160,0,this)"><span class="dot" style="background:rgb(0,160,0)"></span>Opposing Force</button>
+<button class="hl-btn" onclick="setHud(95,95,255,this)"><span class="dot" style="background:rgb(95,95,255)"></span>Blue Shift</button>
+</div>
+</div>
+<div class="ctrl-panel"><span class="ctrl-label" id="browserLabel">Аккаунт:</span>
+<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+<strong id="currentUserBadge" style="color:var(--accent)">Гость</strong>
+<button class="hl-btn" onclick="openAccountModal()">Войти / Аккаунты</button>
+<button class="hl-btn" id="logoutBtn" style="display:none" onclick="logoutUser()">Выйти</button>
+</div>
+</div>
+</div>
+</header>
+<div id="adminBar">
+<span style="font-size:12px;font-weight:700;color:var(--accent)">ПАНЕЛЬ УПРАВЛЕНИЯ САЙТОМ:</span>
+<div style="display:flex;gap:6px">
+<button class="hl-btn" id="editToggleBtn" onclick="toggleEditMode()">✎ Редактировать текст</button>
+<button class="hl-btn" onclick="resetTexts()">Сбросить тексты</button>
+</div>
+</div>
+<div class="goldsrc-box download-section">
+<h2 class="editable" style="border:none;padding:0;text-align:center">Скачать сборку HLSR (Half-Life Speedrun)</h2>
+<p class="editable">Удобный лаунчер со встроенным Bunnymod XT, RInput, LiveSplit и готовыми конфигами для распрыжки.</p>
+<div class="download-buttons">
+<a href="https://hlsr.pro" target="_blank" class="hl-btn hl-btn-accent">⬇ Скачать с сайта HLSR.pro</a>
+<a href="https://speedrun.com" target="_blank" class="hl-btn">★ Скачать со Speedrun.com</a>
+</div>
+<div class="steam-warning">
+<div class="editable"><strong>Важно:</strong> Для того чтобы скачать и запустить сборку, требуется установленная <strong>Steam-версия Half-Life</strong>, иначе при запуске не найдутся нужные файлы и дополнения для сборки.</div>
+<button class="pen-btn" title="Добавить скриншот" onclick="handlePenClick()">✎</button>
+</div>
+<div id="steamScreenshots"></div>
+</div>
+<div class="tabs">
+<button class="tab-btn active" id="tabBtn-t1" onclick="openTab('t1',this)">1. Основы Bhop</button>
+<button class="tab-btn" id="tabBtn-t2" onclick="openTab('t2',this)">2. Авто-Bhop и мышь</button>
+<button class="tab-btn" id="tabBtn-t3" onclick="openTab('t3',this)">3. Air Strafe</button>
+<button class="tab-btn" id="tabBtn-t4" onclick="openTab('t4',this)">4. Консоль и бинды</button>
+<button class="tab-btn" id="tabBtn-t5" onclick="openTab('t5',this)">5. Фишки и бусты</button>
+<button class="tab-btn" id="tabBtn-t6" onclick="openTab('t6',this)">6. Видео игроков</button>
+</div>
+<div id="t1" class="tab-content active goldsrc-box editable">
+<h2>Как работает распрыжка (Bunnyhop) в Half-Life 1</h2>
+<p>В движке GoldSrc если прыгнуть ровно в тот кадр, когда персонаж касается земли, игра не успевает замедлить тебя трением.</p>
+<ul>
+<li><strong>Не зажимай W во время прыжков:</strong> кнопка вперёд нужна только для самого первого разгона.</li>
+<li><strong>Прыжок на колёсико мыши:</strong> прокрутка колёсика посылает несколько команд прыжка подряд и помогает попасть в нужный кадр.</li>
+<li><strong>Синхронизация:</strong> прыжок влево — <span class="key">A</span> + мышь влево; прыжок вправо — <span class="key">D</span> + мышь вправо.</li>
+</ul>
+</div>
+<div id="t2" class="tab-content goldsrc-box editable">
+<h2>Авто-баннихоп в Bunnymod XT и настройка мыши</h2>
+<p>Для тренировок в HLSR можно включить автоматическую распрыжку через консоль:</p>
+<div class="console-block"><button class="copy-btn" onclick="copyCmd(this)">Копировать</button>bxt_autojump 1</div>
+<ul>
+<li><strong>Как орудовать:</strong> разгонись на <span class="key">W</span>, прыгни, <strong>отпусти <span class="key">W</span></strong> и держи зажатым <span class="key">Пробел</span>, поочерёдно зажимая <span class="key">A</span> и <span class="key">D</span> с плавным поворотом мыши.</li>
+<li><strong>Чтобы мышь не улетала в сторону (и в обычном Bhop тоже):</strong> для <strong>800 DPI</strong> ставь <code>sensitivity 1.8 – 2.5</code>, для <strong>1600 DPI</strong> ставь <code>sensitivity 0.9 – 1.3</code> и отключи ускорение мыши:</li>
+</ul>
+<div class="console-block"><button class="copy-btn" onclick="copyCmd(this)">Копировать</button>sensitivity 2.0; m_rawinput 1; m_filter 0</div>
+</div>
+<div id="t3" class="tab-content goldsrc-box editable">
+<h2>Техника Air Strafe (разгон в воздухе)</h2>
+<ul>
+<li><strong>Стрейф влево:</strong> отпусти <span class="key">W</span>, зажми <span class="key">A</span> и плавно веди мышь влево.</li>
+<li><strong>Стрейф вправо:</strong> отпусти <span class="key">A</span>, зажми <span class="key">D</span> и плавно веди мышь вправо.</li>
+<li>В классической версии WON (Build 4554) из HLSR нет лимита скорости — можно разогнаться выше 1500–2000 юнитов/сек.</li>
+</ul>
+</div>
+<div id="t4" class="tab-content goldsrc-box editable">
+<h2>Полезные консольные команды и бинды</h2>
+<h3>Прыжок на колёсико мыши</h3>
+<div class="console-block"><button class="copy-btn" onclick="copyCmd(this)">Копировать</button>bind mwheelup "+jump"; bind mwheeldown "+jump"</div>
+<h3>Спидометр и FPS (Bunnymod XT)</h3>
+<div class="console-block"><button class="copy-btn" onclick="copyCmd(this)">Копировать</button>bxt_hud_speedometer 1; bxt_hud_jumpspeed 1; cl_showfps 1</div>
+</div>
+<div id="t5" class="tab-content goldsrc-box editable">
+<h2>Спидраннерские трюки и бусты</h2>
+<ul>
+<li><strong>Object Boost:</strong> нажатие <span class="key">E</span> на движущийся предмет в воздухе передаёт тебе его импульс.</li>
+<li><strong>Gauss Jump:</strong> заряженный выстрел тау-пушки (ПКМ) под ноги или в стену за спиной подбрасывает на десятки метров.</li>
+</ul>
+</div>
+<div id="t6" class="tab-content goldsrc-box">
+<h2>Видео игроков (Drag & Drop или ссылка)</h2>
+<p>Перетащите видеофайл в окно браузера, выберите с ПК или вставьте ссылку на YouTube. Видео от <strong>Создателя</strong> и <strong>Администратора</strong> публикуются сразу; ролики обычных <strong>Пользователей</strong> уходят на проверку.</p>
+<div class="drop-zone-box" onclick="document.getElementById('videoFileInput').click()">
+<strong style="color:var(--accent)">[ DROP YOUR FILES ] — Перетащите видео сюда или нажмите для выбора файла</strong>
+<div style="font-size:12px;color:var(--text-muted);margin-top:4px">MP4, WEBM, MKV, AVI, MOV</div>
+<input type="file" id="videoFileInput" accept="video/*" style="display:none" onchange="handleVideoFileSelect(this.files[0])">
+</div>
+<div id="sizeWarningBox" style="display:none;background:#2a1500;border:1px solid var(--accent);padding:8px;margin-bottom:8px;font-size:12px;color:var(--accent)"></div>
+<div id="previewBox" style="display:none;margin-bottom:10px">
+<div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">Предпросмотр выбранного клипа:</div>
+<video id="videoPreviewPlayer" controls style="width:100%;max-height:240px;background:#000"></video>
+</div>
+<input type="text" id="videoTitleInput" placeholder="Название клипа (например: Sub-30 Half-Life Run)">
+<input type="text" id="videoUrlInput" placeholder="Или вставьте ссылку на YouTube / видео (если не выбран файл с ПК)">
+<button class="hl-btn hl-btn-accent" onclick="submitVideo()">Опубликовать / Отправить на проверку</button>
+<div id="pendingSection" style="display:none;margin-top:16px">
+<h3>Очередь на проверку (только для Создателя и Администратора):</h3>
+<div id="pendingList"></div>
+</div>
+<h3 style="margin-top:16px">Опубликованные видео:</h3>
+<div id="approvedList"></div>
+</div>
+</div>
+<footer>Фанатский сайт по Half-Life 1 Bhop • Не связан с разработчиками HLSR • Размещено на Cloudflare Pages</footer>
+</div>
+
+<div class="modal-backdrop" id="accountModal">
+<div class="modal-window">
+<div class="modal-header"><span>Аккаунты и приоритеты</span><button class="hl-btn" onclick="closeModal('accountModal')">X</button></div>
+<p style="font-size:12px;color:var(--text-muted)">Почта запоминается для входа, но никому и нигде на сайте не показывается.</p>
+<input type="email" id="accEmail" placeholder="Ваша почта (скрыта от всех)" oninput="autoFillByEmail()">
+<input type="text" id="accNick" placeholder="Никнейм на сайте">
+<input type="password" id="accCode" placeholder="Код доступа (необязательно для обычного игрока)">
+<button class="hl-btn hl-btn-accent" style="width:100%;justify-content:center;margin-bottom:10px" onclick="loginOrRegister()">Войти / Сохранить аккаунт</button>
+<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Сохранённые аккаунты в этом браузере:</div>
+<div id="savedAccountsList"></div>
+</div>
+</div>
+
+<div class="modal-backdrop" id="shotModal">
+<div class="modal-window">
+<div class="modal-header"><span>Добавить скриншот к блоку Steam</span><button class="hl-btn" onclick="closeModal('shotModal')">X</button></div>
+<input type="file" id="shotFileInput" accept="image/*">
+<input type="text" id="shotUrlInput" placeholder="Или вставьте прямую ссылку на картинку">
+<button class="hl-btn hl-btn-accent" style="width:100%;justify-content:center" onclick="addSteamScreenshot()">Добавить скриншот</button>
+</div>
+</div>
+
+<div class="modal-backdrop" id="hlErrorModal">
+<div class="modal-window" style="border-color:#ff4444">
+<div class="modal-header" style="color:#ff5555;border-color:#ff4444"><span>⚠ GOLDSRC SYSTEM ERROR</span><button class="hl-btn" onclick="closeModal('hlErrorModal')">X</button></div>
+<p style="font-family:Consolas,monospace;color:#ff7777">ACCESS_DENIED [ERR_0x001998_HEV]</p>
+<p>Недостаточно прав приоритета для изменения вложений. Требуемый уровень: <strong>ADMINISTRATOR</strong> или <strong>CREATOR</strong>.</p>
+<button class="hl-btn" style="width:100%;justify-content:center" onclick="closeModal('hlErrorModal')">OK</button>
+</div>
+</div>
+<script>
+const CREATOR_NICK="SYS_ACC_HL_TUTORIALS",CREATOR_CODE="1337",ADMIN_CODE="7777";
+let accounts=JSON.parse(localStorage.getItem("hl_accounts")||"[]"),currentUser=JSON.parse(localStorage.getItem("hl_active_user")||"null"),pendingFileDataUrl="",pendingFileIsLarge=false;
+function detectBrowser(){const u=navigator.userAgent;if(u.includes("YaBrowser"))return"Яндекс Браузер";if(u.includes("Edg"))return"Microsoft Edge";if(u.includes("OPR")||u.includes("Opera"))return"Opera";if(u.includes("Firefox"))return"Firefox";if(u.includes("Chrome"))return"Google Chrome";if(u.includes("Safari"))return"Safari";return"Браузер";}
+document.getElementById("browserLabel").innerText="Аккаунт ("+detectBrowser()+"):";
+function setHud(r,g,b,btn){document.documentElement.style.setProperty("--hud-r",r);document.documentElement.style.setProperty("--hud-g",g);document.documentElement.style.setProperty("--hud-b",b);document.querySelectorAll(".header-controls .hl-btn").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");}
+function openTab(id,btn){document.querySelectorAll(".tab-content").forEach(e=>e.classList.remove("active"));document.querySelectorAll(".tab-btn").forEach(e=>e.classList.remove("active"));document.getElementById(id).classList.add("active");if(btn)btn.classList.add("active");else document.getElementById("tabBtn-"+id).classList.add("active");}
+function copyCmd(btn){const t=btn.parentElement.innerText.replace("Копировать","").replace("Скопировано!","").trim();navigator.clipboard.writeText(t);btn.innerText="Скопировано!";setTimeout(()=>btn.innerText="Копировать",1400);}
+function getRoleName(r){return r==="creator"?"Создатель":r==="admin"?"Администратор":"Пользователь";}
+function isStaff(){return currentUser&&(currentUser.role==="creator"||currentUser.role==="admin");}
+function updateUIByRole(){localStorage.setItem("hl_active_user",JSON.stringify(currentUser));const b=document.getElementById("currentUserBadge"),o=document.getElementById("logoutBtn"),a=document.getElementById("adminBar"),p=document.getElementById("pendingSection");if(!currentUser){b.innerText="Гость";o.style.display="none";a.style.display="none";p.style.display="none";}else{b.innerText=currentUser.nick+" ["+getRoleName(currentUser.role)+"]";o.style.display="inline-flex";a.style.display=isStaff()?"flex":"none";p.style.display=isStaff()?"block":"none";}renderVideos();renderScreenshots();}
+function openAccountModal(){renderSavedAccounts();document.getElementById("accountModal").style.display="flex";}
+function closeModal(id){document.getElementById(id).style.display="none";}
+function autoFillByEmail(){const e=document.getElementById("accEmail").value.trim().toLowerCase(),f=accounts.find(a=>a.email===e);if(f)document.getElementById("accNick").value=f.nick;}
+function loginOrRegister(){const email=document.getElementById("accEmail").value.trim().toLowerCase(),nick=document.getElementById("accNick").value.trim(),code=document.getElementById("accCode").value.trim();if(!email||!nick)return alert("Введите почту и никнейм!");let ex=accounts.find(a=>a.email===email),role=ex?ex.role:"user";if(nick===CREATOR_NICK||code===CREATOR_CODE){if(code!==CREATOR_CODE&&(!ex||ex.role!=="creator"))return alert("Неверный секретный код Создателя!");role="creator";}else if(code===ADMIN_CODE)role="admin";if(ex){ex.nick=nick;ex.role=role;}else{ex={email,nick,role};accounts.push(ex);}localStorage.setItem("hl_accounts",JSON.stringify(accounts));currentUser=ex;closeModal("accountModal");updateUIByRole();}
+function switchAccount(i){currentUser=accounts[i];closeModal("accountModal");updateUIByRole();}
+function toggleAdminRole(i){if(!currentUser||currentUser.role!=="creator")return;accounts[i].role=accounts[i].role==="admin"?"user":"admin";localStorage.setItem("hl_accounts",JSON.stringify(accounts));renderSavedAccounts();}
+function logoutUser(){currentUser=null;updateUIByRole();}
+function renderSavedAccounts(){const l=document.getElementById("savedAccountsList");if(!accounts.length){l.innerHTML="<div style='font-size:12px;color:var(--text-muted)'>Пока нет сохранённых аккаунтов.</div>";return;}l.innerHTML=accounts.map((a,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border-light);padding:6px 8px;margin-bottom:5px;background:#111411"><div><strong>${a.nick}</strong> <span class="badge">${getRoleName(a.role)}</span></div><div style="display:flex;gap:4px">${(currentUser&&currentUser.role==="creator"&&a.role!=="creator")?`<button class="hl-btn" onclick="toggleAdminRole(${i})">${a.role==="admin"?"Снять Админа":"Дать Админа"}</button>`:""}<button class="hl-btn" onclick="switchAccount(${i})">Войти</button></div></div>`).join("");}
+let editActive=false;function toggleEditMode(){if(!isStaff())return;editActive=!editActive;document.querySelectorAll(".editable").forEach(e=>e.contentEditable=editActive);document.getElementById("editToggleBtn").innerText=editActive?"✔ Сохранить текст":"✎ Редактировать текст";if(!editActive)localStorage.setItem("hl_custom_texts",JSON.stringify(Array.from(document.querySelectorAll(".editable")).map(e=>e.innerHTML)));}
+function resetTexts(){if(isStaff()){localStorage.removeItem("hl_custom_texts");location.reload();}}
+(()=>{const s=JSON.parse(localStorage.getItem("hl_custom_texts")||"null");if(s)document.querySelectorAll(".editable").forEach((e,i)=>{if(s[i])e.innerHTML=s[i];});})();
+function handlePenClick(){document.getElementById(isStaff()?"shotModal":"hlErrorModal").style.display="flex";}
+function addSteamScreenshot(){if(!isStaff())return;const f=document.getElementById("shotFileInput").files[0],u=document.getElementById("shotUrlInput").value.trim(),s=JSON.parse(localStorage.getItem("hl_steam_shots")||"[]");if(f){const r=new FileReader();r.onload=e=>{s.push(e.target.result);localStorage.setItem("hl_steam_shots",JSON.stringify(s));closeModal("shotModal");renderScreenshots();};r.readAsDataURL(f);}else if(u){s.push(u);localStorage.setItem("hl_steam_shots",JSON.stringify(s));closeModal("shotModal");renderScreenshots();}}
+function removeScreenshot(i){const s=JSON.parse(localStorage.getItem("hl_steam_shots")||"[]");s.splice(i,1);localStorage.setItem("hl_steam_shots",JSON.stringify(s));renderScreenshots();}
+function renderScreenshots(){const s=JSON.parse(localStorage.getItem("hl_steam_shots")||"[]");document.getElementById("steamScreenshots").innerHTML=s.map((src,i)=>`<div class="shot-card"><img src="${src}">${isStaff()?`<button class="hl-btn" style="margin-top:5px;width:100%;justify-content:center" onclick="removeScreenshot(${i})">Удалить</button>`:""}</div>`).join("");}
+let dragCounter=0;window.addEventListener("dragenter",e=>{e.preventDefault();dragCounter++;openTab("t6");document.getElementById("dropOverlay").style.display="flex";});window.addEventListener("dragleave",e=>{e.preventDefault();if(--dragCounter<=0){dragCounter=0;document.getElementById("dropOverlay").style.display="none";}});window.addEventListener("dragover",e=>e.preventDefault());window.addEventListener("drop",e=>{e.preventDefault();dragCounter=0;document.getElementById("dropOverlay").style.display="none";if(e.dataTransfer.files&&e.dataTransfer.files.length){openTab("t6");handleVideoFileSelect(e.dataTransfer.files[0]);}});
+function handleVideoFileSelect(f){if(!f)return;const mb=(f.size/(1024*1024)).toFixed(1),w=document.getElementById("sizeWarningBox"),t=document.getElementById("videoTitleInput");if(!t.value.trim())t.value=f.name.replace(/\.[^/.]+$/,"");const b=URL.createObjectURL(f);document.getElementById("videoPreviewPlayer").src=b;document.getElementById("previewBox").style.display="block";if(f.size>35*1024*1024){pendingFileIsLarge=true;pendingFileDataUrl=b;w.style.display="block";w.innerText=`⚠ ВНИМАНИЕ [CONSOLE]: Файл весит ${mb} МБ (больше 35 МБ). Видео доступно в текущей сессии, а для постоянного хранения лучше залить его на YouTube или Google Диск.`;}else{pendingFileIsLarge=false;w.style.display="none";const r=new FileReader();r.onload=e=>pendingFileDataUrl=e.target.result;r.readAsDataURL(f);}}
+function submitVideo(){if(!currentUser){openAccountModal();return alert("Сначала войдите в аккаунт!");}const title=document.getElementById("videoTitleInput").value.trim()||"Клип игрока",url=document.getElementById("videoUrlInput").value.trim(),source=pendingFileDataUrl||url;if(!source)return alert("Перетащите видеофайл или вставьте ссылку!");const v=JSON.parse(localStorage.getItem("hl_videos")||"[]"),status=isStaff()?"approved":"pending";v.unshift({id:Date.now(),title,source,isFile:Boolean(pendingFileDataUrl),author:currentUser.nick,role:currentUser.role,status});if(!pendingFileIsLarge)localStorage.setItem("hl_videos",JSON.stringify(v));pendingFileDataUrl="";document.getElementById("videoTitleInput").value="";document.getElementById("videoUrlInput").value="";document.getElementById("previewBox").style.display="none";renderVideos(v);if(status==="pending")alert("Видео отправлено на ручную проверку!");}
+function approveVideo(id){const v=JSON.parse(localStorage.getItem("hl_videos")||"[]"),x=v.find(i=>i.id===id);if(x)x.status="approved";localStorage.setItem("hl_videos",JSON.stringify(v));renderVideos();}
+function deleteVideo(id){const v=JSON.parse(localStorage.getItem("hl_videos")||"[]").filter(i=>i.id!==id);localStorage.setItem("hl_videos",JSON.stringify(v));renderVideos();}
+function renderVideos(ov){const v=ov||JSON.parse(localStorage.getItem("hl_videos")||"[]"),a=v.filter(x=>x.status==="approved"),p=v.filter(x=>x.status==="pending");document.getElementById("approvedList").innerHTML=a.length?a.map(x=>cardHtml(x,false)).join(""):"Пока нет опубликованных видео.";document.getElementById("pendingList").innerHTML=p.length?p.map(x=>cardHtml(x,true)).join(""):"Очередь пуста.";}
+function cardHtml(v,pend){let m="";if(v.isFile||v.source.match(/\.(mp4|webm|ogg)$/i))m=`<video controls src="${v.source}" style="width:100%;max-height:280px;background:#000;margin-top:8px"></video>`;else if(v.source.includes("youtube.com")||v.source.includes("youtu.be")){const x=v.source.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);if(x)m=`<iframe width="100%" height="260" style="border:0;margin-top:8px" src="https://youtube.com{x[1]}" allowfullscreen></iframe>`;}else m=`<div style="margin-top:8px"><a href="${v.source}" target="_blank" class="hl-btn">Открыть видео по ссылке</a></div>`;return`<div class="video-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><div><strong>${v.title}</strong> • <span style="color:var(--text-muted)">Автор: ${v.author}</span> <span class="badge">${getRoleName(v.role)}</span></div>${isStaff()?`<div style="display:flex;gap:4px">${pend?`<button class="hl-btn hl-btn-accent" onclick="approveVideo(${v.id})">Одобрить</button>`:""}<button class="hl-btn" onclick="deleteVideo(${v.id})">Удалить</button></div>`:""}</div>${m}</div>`;}
+updateUIByRole();
+</script>
+</body>
+</html>
+<script>
+const MAX_VID_BYTES_1GB = 1024 * 1024 * 1024;
+let pendingBigFile = null;
+
+function openHL1DB() {
+    return new Promise((res, rej) => {
+        const req = indexedDB.open("HL1BhopVideos1GB", 1);
+        req.onupgradeneeded = e => e.target.result.createObjectStore("vids", { keyPath: "id" });
+        req.onsuccess = e => res(e.target.result);
+        req.onerror = e => rej(e.target.error);
+    });
+}
+
+async function idbGetAll() {
+    const db = await openHL1DB();
+    return new Promise(r => {
+        const req = db.transaction("vids", "readonly").objectStore("vids").getAll();
+        req.onsuccess = () => r((req.result || []).sort((a, b) => b.id - a.id));
+    });
+}
+
+async function idbPut(item) {
+    const db = await openHL1DB();
+    return new Promise(r => {
+        const tx = db.transaction("vids", "readwrite");
+        tx.objectStore("vids").put(item);
+        tx.oncomplete = () => r();
+    });
+}
+
+async function idbDel(id) {
+    const db = await openHL1DB();
+    return new Promise(r => {
+        const tx = db.transaction("vids", "readwrite");
+        tx.objectStore("vids").delete(id);
+        tx.oncomplete = () => r();
+    });
+}
+
+handleVideoFileSelect = function(f) {
+    if (!f) return;
+    const w = document.getElementById("sizeWarningBox");
+    const t = document.getElementById("videoTitleInput");
+    if (f.size > MAX_VID_BYTES_1GB) {
+        pendingBigFile = null;
+        document.getElementById("previewBox").style.display = "none";
+        w.style.display = "block";
+        w.innerText = `[ERROR] Размер файла ${(f.size / (1024 * 1024)).toFixed(0)} МБ превышает лимит 1 ГБ (1024 МБ).`;
+        return;
+    }
+    pendingBigFile = f;
+    w.style.display = "block";
+    w.innerText = `[READY] Файл "${f.name}" (${(f.size / (1024 * 1024)).toFixed(1)} МБ) готов к публикации (поддержка до 1 ГБ).`;
+    if (!t.value.trim()) t.value = f.name.replace(/\.[^/.]+$/, "");
+    document.getElementById("videoPreviewPlayer").src = URL.createObjectURL(f);
+    document.getElementById("previewBox").style.display = "block";
+};
+
+submitVideo = async function() {
+    if (!currentUser) {
+        openAccountModal();
+        return alert("Сначала войдите в аккаунт!");
+    }
+    const title = document.getElementById("videoTitleInput").value.trim() || "Клип игрока";
+    const url = document.getElementById("videoUrlInput").value.trim();
+    if (!pendingBigFile && !url) return alert("Перетащите видеофайл до 1 ГБ или вставьте ссылку!");
+
+    const status = isStaff() ? "approved" : "pending";
+    await idbPut({
+        id: Date.now(),
+        title,
+        fileBlob: pendingBigFile || null,
+        url: pendingBigFile ? "" : url,
+        isFile: Boolean(pendingBigFile),
+        author: currentUser.nick,
+        role: currentUser.role,
+        status
+    });
+
+    pendingBigFile = null;
+    document.getElementById("videoTitleInput").value = "";
+    document.getElementById("videoUrlInput").value = "";
+    document.getElementById("previewBox").style.display = "none";
+    document.getElementById("sizeWarningBox").style.display = "none";
+    await renderVideos();
+    if (status === "pending") alert("Видео отправлено на ручную проверку!");
+};
+
+approveVideo = async function(id) {
+    const all = await idbGetAll();
+    const x = all.find(i => i.id === id);
+    if (x) {
+        x.status = "approved";
+        await idbPut(x);
+        renderVideos();
+    }
+};
+
+deleteVideo = async function(id) {
+    await idbDel(id);
+    renderVideos();
+};
+
+renderVideos = async function() {
+    const v = await idbGetAll();
+    const a = v.filter(x => x.status === "approved");
+    const p = v.filter(x => x.status === "pending");
+    document.getElementById("approvedList").innerHTML = a.length ? a.map(x => cardHtml(x, false)).join("") : "Пока нет опубликованных видео.";
+    document.getElementById("pendingList").innerHTML = p.length ? p.map(x => cardHtml(x, true)).join("") : "Очередь пуста.";
+};
+
+cardHtml = function(v, pend) {
+    let m = "";
+    if (v.isFile && v.fileBlob) {
+        const blobUrl = URL.createObjectURL(v.fileBlob);
+        m = `<video controls src="${blobUrl}" style="width:100%;max-height:280px;background:#000;margin-top:8px"></video>`;
+    } else if (v.url && (v.url.includes("youtube.com") || v.url.includes("youtu.be"))) {
+        const x = v.url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        if (x) m = `<iframe width="100%" height="260" style="border:0;margin-top:8px" src="https://youtube.com{x[1]}" allowfullscreen></iframe>`;
+    } else if (v.url) {
+        m = `<div style="margin-top:8px"><a href="${v.url}" target="_blank" class="hl-btn">Открыть видео по ссылке</a></div>`;
+    }
+    return `<div class="video-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><div><strong>${v.title}</strong> • <span style="color:var(--text-muted)">Автор: ${v.author}</span> <span class="badge">${getRoleName(v.role)}</span></div>${isStaff() ? `<div style="display:flex;gap:4px">${pend ? `<button class="hl-btn hl-btn-accent" onclick="approveVideo(${v.id})">Одобрить</button>` : ""}<button class="hl-btn" onclick="deleteVideo(${v.id})">Удалить</button></div>` : ""}</div>${m}</div>`;
+};
+
+renderVideos();
+</script>
