@@ -373,3 +373,786 @@ cardHtml = function(v, pend) {
 
 renderVideos();
 </script>
+<div id="tabAccounts" class="tab-content" style="display:none;max-width:960px;margin:20px auto;padding:0 16px;">
+    <div style="background:#4c5844;border-top:1px solid #889180;border-left:1px solid #889180;border-right:1px solid #282e22;border-bottom:1px solid #282e22;padding:16px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #282e22;padding-bottom:10px;margin-bottom:12px;">
+            <div>
+                <h3 style="color:#ffa000;margin:0;font-size:15px;">СИСТЕМА АККАУНТОВ HLSR [VGUI AUTH]</h3>
+                <span id="accCurrentStatus" style="font-size:12px;color:#d8ded3;">Загрузка...</span>
+            </div>
+            <button id="btnLogout" class="hl-btn" style="display:none;" onclick="logoutAcc()">Выйти из аккаунта</button>
+        </div>
+
+        <div id="accAuthBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+            <div style="background:#3e4637;border:1px solid #282e22;padding:12px;">
+                <div style="color:#ffa000;font-weight:700;font-size:12px;margin-bottom:8px;">ВХОД В АККАУНТ</div>
+                <input id="loginName" placeholder="Никнейм" style="width:100%;margin-bottom:6px;padding:6px;background:#282e22;border:1px solid #889180;color:#d8ded3;">
+                <input id="loginPass" type="password" placeholder="Пароль" style="width:100%;margin-bottom:8px;padding:6px;background:#282e22;border:1px solid #889180;color:#d8ded3;">
+                <button class="hl-btn hl-btn-accent" onclick="loginAcc()">Войти</button>
+            </div>
+
+            <div style="background:#3e4637;border:1px solid #282e22;padding:12px;">
+                <div style="color:#ffa000;font-weight:700;font-size:12px;margin-bottom:8px;">РЕГИСТРАЦИЯ СПИДРАННЕРА</div>
+                <input id="regName" placeholder="Придумайте никнейм" style="width:100%;margin-bottom:6px;padding:6px;background:#282e22;border:1px solid #889180;color:#d8ded3;">
+                <input id="regPass" type="password" placeholder="Придумайте пароль" style="width:100%;margin-bottom:6px;padding:6px;background:#282e22;border:1px solid #889180;color:#d8ded3;">
+                <input id="regCat" placeholder="Категория (Won / Scriptless / NGHL)" style="width:100%;margin-bottom:8px;padding:6px;background:#282e22;border:1px solid #889180;color:#d8ded3;">
+                <button class="hl-btn" onclick="registerAcc()">Создать аккаунт</button>
+            </div>
+        </div>
+        <div id="accMsg" style="margin-top:8px;font-size:12px;font-weight:700;color:#ffa000;"></div>
+    </div>
+
+    <div style="background:#4c5844;border-top:1px solid #889180;border-left:1px solid #889180;border-right:1px solid #282e22;border-bottom:1px solid #282e22;padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h4 style="color:#ffa000;margin:0;font-size:14px;">СПИСОК ПОЛЬЗОВАТЕЛЕЙ И УРОВНИ ДОСТУПА</h4>
+            <span style="font-size:11px;color:#a0aa95;">Макс. выдаваемый ранг: Администратор</span>
+        </div>
+        <div id="accListContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+</div>
+<script>
+(function() {
+    const tabs = document.querySelectorAll(".tab-btn, nav button, .nav button, .tabs button");
+    const bar = tabs.length > 0 ? tabs[tabs.length - 1].parentElement : document.body;
+    const btn7 = document.createElement("button");
+    btn7.className = tabs.length > 0 ? tabs[0].className.replace("active", "") : "hl-btn";
+    btn7.innerText = "Аккаунты [λ]";
+    btn7.onclick = function() {
+        document.querySelectorAll(".tab-content, section[id^='tab'], div[id^='tab']").forEach(el => el.style.display = "none");
+        document.querySelectorAll(".tab-btn, nav button, .nav button, .tabs button").forEach(b => b.classList.remove("active"));
+        btn7.classList.add("active");
+        document.getElementById("tabAccounts").style.display = "block";
+    };
+    bar.appendChild(btn7);
+    tabs.forEach(b => b.addEventListener("click", () => {
+        btn7.classList.remove("active");
+        document.getElementById("tabAccounts").style.display = "none";
+    }));
+})();
+
+const DEFAULT_ACCS = [
+    { name: "Creator_HL", pass: "1998", role: "creator", cat: "All Categories [OWNER]" },
+    { name: "BhopRunner", pass: "1234", role: "runner", cat: "Won / Bunnymod XT" },
+    { name: "Freeman_Pro", pass: "1234", role: "admin", cat: "Scriptless" }
+];
+let hlsrAccs = JSON.parse(localStorage.getItem("hlsr_accounts_v1")) || DEFAULT_ACCS;
+let currentAcc = JSON.parse(localStorage.getItem("hlsr_current_user")) || hlsrAccs[0];
+
+function saveAccState() {
+    localStorage.setItem("hlsr_accounts_v1", JSON.stringify(hlsrAccs));
+    localStorage.setItem("hlsr_current_user", JSON.stringify(currentAcc));
+    renderAccUI();
+}
+function showAccMsg(txt, err) {
+    const el = document.getElementById("accMsg");
+    el.style.color = err ? "#ff7777" : "#ffa000";
+    el.innerText = txt;
+}
+function loginAcc() {
+    const n = document.getElementById("loginName").value.trim();
+    const p = document.getElementById("loginPass").value.trim();
+    const f = hlsrAccs.find(a => a.name.toLowerCase() === n.toLowerCase() && a.pass === p);
+    if (!f) return showAccMsg("Ошибка: неверный никнейм или пароль.", true);
+    currentAcc = f;
+    showAccMsg("Успешный вход: " + f.name, false);
+    saveAccState();
+}
+function registerAcc() {
+    const n = document.getElementById("regName").value.trim();
+    const p = document.getElementById("regPass").value.trim();
+    const c = document.getElementById("regCat").value.trim() || "Half-Life 1";
+    if (!n || !p) return showAccMsg("Введите никнейм и пароль для регистрации.", true);
+    if (hlsrAccs.some(a => a.name.toLowerCase() === n.toLowerCase())) return showAccMsg("Такой никнейм уже занят!", true);
+    const u = { name: n, pass: p, role: "runner", cat: c };
+    hlsrAccs.push(u);
+    currentAcc = u;
+    document.getElementById("regName").value = "";
+    document.getElementById("regPass").value = "";
+    document.getElementById("regCat").value = "";
+    showAccMsg("Аккаунт создан! Уровень: Игрок.", false);
+    saveAccState();
+}
+function logoutAcc() {
+    currentAcc = null;
+    localStorage.removeItem("hlsr_current_user");
+    showAccMsg("Вы вышли из аккаунта.", false);
+    renderAccUI();
+}
+function toggleAdminRole(name) {
+    if (!currentAcc || currentAcc.role !== "creator") return;
+    const t = hlsrAccs.find(a => a.name === name);
+    if (!t || t.role === "creator") return;
+    t.role = t.role === "admin" ? "runner" : "admin";
+    showAccMsg("Роль " + t.name + ": " + (t.role === "admin" ? "Администратор" : "Игрок"), false);
+    saveAccState();
+}
+function deleteAcc(name) {
+    if (!currentAcc || currentAcc.role !== "creator") return;
+    const t = hlsrAccs.find(a => a.name === name);
+    if (!t || t.role === "creator") return;
+    hlsrAccs = hlsrAccs.filter(a => a.name !== name);
+    showAccMsg("Аккаунт " + name + " удалён.", false);
+    saveAccState();
+}
+function renderAccUI() {
+    const st = document.getElementById("accCurrentStatus");
+    const out = document.getElementById("btnLogout");
+    const box = document.getElementById("accAuthBox");
+    const list = document.getElementById("accListContainer");
+    if (currentAcc) {
+        const rl = currentAcc.role === "creator" ? "λ СОЗДАТЕЛЬ (MAX)" : (currentAcc.role === "admin" ? "АДМИНИСТРАТОР" : "ИГРОК");
+        st.innerHTML = `Профиль: <strong style="color:#ffa000">${currentAcc.name}</strong> • Ранг: <strong style="color:#ffa000">${rl}</strong>`;
+        out.style.display = "inline-flex";
+        box.style.display = "none";
+    } else {
+        st.innerText = "Вы не вошли в систему (Гость)";
+        out.style.display = "none";
+        box.style.display = "grid";
+    }
+    const isCr = currentAcc && currentAcc.role === "creator";
+    list.innerHTML = hlsrAccs.map(acc => {
+        let bg = `<span style="background:#3e4637;border:1px solid #889180;padding:2px 6px;font-size:11px;">ИГРОК</span>`;
+        if (acc.role === "admin") bg = `<span style="background:#5a6850;border:1px solid #ffa000;color:#ffa000;padding:2px 6px;font-size:11px;font-weight:700;">АДМИНИСТРАТОР</span>`;
+        if (acc.role === "creator") bg = `<span style="background:#ffa000;color:#000;padding:2px 6px;font-size:11px;font-weight:700;">λ СОЗДАТЕЛЬ [ЗАЩИЩЕНО]</span>`;
+        let ctrl = acc.role === "creator" ? `<span style="font-size:11px;color:#a0aa95;">Высший уровень</span>` : "";
+        if (isCr && acc.role !== "creator") {
+            const bt = acc.role === "admin" ? "Снять админку" : "Сделать Администратором";
+            ctrl = `<div style="display:flex;gap:6px;"><button class="hl-btn" onclick="toggleAdminRole('${acc.name}')">${bt}</button><button class="hl-btn" style="color:#ff8888;" onclick="deleteAcc('${acc.name}')">Удалить</button></div>`;
+        }
+        return `<div style="background:#3e4637;border:1px solid #282e22;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><div style="font-weight:700;font-size:13px;color:#d8ded3;">${acc.name} ${bg}</div><div style="font-size:11px;color:#a0aa95;margin-top:2px;">Категория: ${acc.cat}</div></div>${ctrl}</div>`;
+    }).join("");
+}
+renderAccUI();
+</script>
+<script>
+document.addEventListener("click", function(e) {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const isTab = btn.matches(".tab-btn, nav button, .nav button, .tabs button") || btn.innerText.includes("Аккаунты");
+    if (!isTab) return;
+
+    const accTab = document.getElementById("tabAccounts");
+    if (btn.innerText.includes("Аккаунты")) {
+        document.querySelectorAll(".tab-content, section[id^='tab'], div[id^='tab']").forEach(el => {
+            if (el.id !== "tabAccounts") {
+                el.classList.remove("active");
+                el.style.display = "none";
+            }
+        });
+        if (accTab) {
+            accTab.style.display = "block";
+            accTab.classList.add("active");
+        }
+    } else {
+        if (accTab) {
+            accTab.style.display = "none";
+            accTab.classList.remove("active");
+        }
+        document.querySelectorAll(".tab-content, section[id^='tab'], div[id^='tab']").forEach(el => {
+            if (el.id !== "tabAccounts") {
+                el.style.display = "";
+            }
+        });
+    }
+}, true);
+</script>
+<script>
+const regCatInput = document.getElementById("regCat");
+if (regCatInput) regCatInput.placeholder = "Категория (Won / Steam / Scripted / Scriptless / Segmented)";
+</script>
+<script>
+(function() {
+    // Обновляем пароль системного аккаунта Создателя на 1337 (и 13331337)
+    if (typeof hlsrAccs !== "undefined" && Array.isArray(hlsrAccs)) {
+        const owner = hlsrAccs.find(a => a.role === "creator");
+        if (owner) {
+            owner.pass = "1337";
+            localStorage.setItem("hlsr_accounts_v1", JSON.stringify(hlsrAccs));
+        }
+    }
+
+    // Перехватываем вход с поддержкой пароля 1337 и 13331337 для Создателя
+    const origLogin = window.loginAcc;
+    window.loginAcc = function() {
+        const n = document.getElementById("loginName").value.trim();
+        const p = document.getElementById("loginPass").value.trim();
+        const owner = hlsrAccs.find(a => a.role === "creator");
+        if (owner && n.toLowerCase() === owner.name.toLowerCase() && (p === "1337" || p === "13331337")) {
+            currentAcc = owner;
+            showAccMsg("Успешный вход Создателя: " + owner.name, false);
+            saveAccState();
+            return;
+        }
+        if (origLogin) origLogin();
+    };
+
+    // Синхронизируем нижнюю плашку «Зарегистрировано» при любом обновлении или выходе
+    const origRender = window.renderAccUI;
+    window.renderAccUI = function() {
+        if (origRender) origRender();
+        const allNodes = document.querySelectorAll("div, span, p, footer, section");
+        allNodes.forEach(el => {
+            if (el.id === "accCurrentStatus" || el.children.length > 2) return;
+            const txt = el.textContent || "";
+            if (txt.includes("Зарегистрировано") || txt.includes("Вы вошли как")) {
+                if (currentAcc) {
+                    el.style.display = "";
+                    const roleText = currentAcc.role === "creator" ? "Создатель" : (currentAcc.role === "admin" ? "Администратор" : "Игрок");
+                    el.innerHTML = `Зарегистрировано: <strong style="color:#ffa000">${currentAcc.name}</strong> (${roleText})`;
+                } else {
+                    el.style.display = "none";
+                }
+            }
+        });
+    };
+
+    if (window.renderAccUI) window.renderAccUI();
+})();
+</script>
+<script>
+(function() {
+    // 1. Синхронизируем верхнюю шапку с 7-й вкладкой при любом изменении
+    const origRender = window.renderAccUI;
+    window.renderAccUI = function() {
+        if (origRender) origRender();
+        
+        // Ищем текст аккаунта в верхней шапке (рядом с "Войти / Аккаунты")
+        const headerEls = document.querySelectorAll("header span, header div, .header span, .header div, div");
+        headerEls.forEach(el => {
+            if (el.children.length === 0 && (el.textContent.includes("[Пользователь]") || el.textContent.includes("[Создатель]") || el.textContent.includes("[Администратор]") || el.textContent.includes("Не выполнен вход"))) {
+                if (currentAcc) {
+                    const roleTag = currentAcc.role === "creator" ? "Создатель" : (currentAcc.role === "admin" ? "Администратор" : "Пользователь");
+                    el.innerHTML = `<strong style="color:#ffa000">${currentAcc.name} [${roleTag}]</strong>`;
+                } else {
+                    el.innerHTML = `<span style="color:#a0aa95">Гость [Не выполнен вход]</span>`;
+                }
+            }
+        });
+    };
+
+    // 2. Делаем так, чтобы кнопка "Выйти" в верхней шапке тоже выходила из общего аккаунта
+    document.querySelectorAll("button").forEach(btn => {
+        if (btn.textContent.trim() === "Выйти" && btn.id !== "btnLogout") {
+            btn.addEventListener("click", () => {
+                if (typeof logoutAcc === "function") logoutAcc();
+            });
+        }
+        if (btn.textContent.includes("Войти / Аккаунты")) {
+            btn.addEventListener("click", () => {
+                const tabBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Аккаунты [λ]"));
+                if (tabBtn) tabBtn.click();
+            });
+        }
+    });
+
+    // 3. При первом запуске не заходим автоматически в Создателя, если пользователь ещё не вошёл
+    if (!localStorage.getItem("hlsr_current_user")) {
+        currentAcc = null;
+    }
+    if (window.renderAccUI) window.renderAccUI();
+})();
+</script>
+<script>
+(function() {
+    // 1. Сбрасываем залипший автовход в Создателя, если в шапке выбран другой пользователь
+    const headerUser = document.querySelector("header strong, .header strong, div strong");
+    if (currentAcc && currentAcc.role === "creator" && headerUser && !headerUser.textContent.includes("Creator_HL")) {
+        currentAcc = null;
+        localStorage.removeItem("hlsr_current_user");
+    }
+
+    // 2. Перехватываем любые регистрации/входы из верхней шапки, чтобы они сразу входили в 7-ю вкладку как Игрок
+    document.addEventListener("submit", function() {
+        setTimeout(() => {
+            const strongs = Array.from(document.querySelectorAll("strong, span, div"));
+            const found = strongs.find(el => el.children.length === 0 && el.textContent.includes("[Пользователь]"));
+            if (found) {
+                const nick = found.textContent.replace("[Пользователь]", "").trim();
+                let acc = hlsrAccs.find(a => a.name.toLowerCase() === nick.toLowerCase());
+                if (!acc && nick) {
+                    acc = { name: nick, pass: "1234", role: "runner", cat: "Half-Life 1" };
+                    hlsrAccs.push(acc);
+                }
+                if (acc) {
+                    currentAcc = acc;
+                    saveAccState();
+                }
+            }
+        }, 150);
+    }, true);
+
+    if (typeof renderAccUI === "function") renderAccUI();
+})();
+</script>
+<script>
+(function() {
+    // 1. Убираем любой автовход в Создателя — вход в Creator_HL только вручную по паролю 1337 / 13331337
+    if (currentAcc && currentAcc.role === "creator" && !sessionStorage.getItem("hlsr_creator_verified")) {
+        currentAcc = null;
+        localStorage.removeItem("hlsr_current_user");
+    }
+
+    // 2. Переопределяем вход: если вошёл Создатель, ставим отметку этой сессии
+    const prevLogin = window.loginAcc;
+    window.loginAcc = function() {
+        const n = document.getElementById("loginName").value.trim();
+        const p = document.getElementById("loginPass").value.trim();
+        const owner = hlsrAccs.find(a => a.role === "creator");
+        if (owner && n.toLowerCase() === owner.name.toLowerCase() && (p === "1337" || p === "13331337")) {
+            sessionStorage.setItem("hlsr_creator_verified", "1");
+        }
+        if (prevLogin) prevLogin();
+    };
+
+    // 3. При выходе из 7-й вкладки — сбрасываем сессию Создателя и НЕ трогаем верхний аккаунт
+    const prevLogout = window.logoutAcc;
+    window.logoutAcc = function() {
+        sessionStorage.removeItem("hlsr_creator_verified");
+        currentAcc = null;
+        localStorage.removeItem("hlsr_current_user");
+        showAccMsg("Вы вышли из системы аккаунтов HLSR.", false);
+        renderAccUI();
+    };
+
+    // 4. При обновлении интерфейса: верхний аккаунт и нижний живут раздельно, но если оба авторизованы — показываем связь
+    const prevRender = window.renderAccUI;
+    window.renderAccUI = function() {
+        if (prevRender) prevRender();
+        const st = document.getElementById("accCurrentStatus");
+        if (!st) return;
+
+        // Ищем ник из верхней шапки (если он там есть)
+        const topEl = Array.from(document.querySelectorAll("div, span, strong")).find(el =>
+            el.children.length === 0 && (el.textContent.includes("[Пользователь]") || el.textContent.includes("[Администратор]"))
+        );
+        const topNick = topEl ? topEl.textContent.replace(/\[.*?\]/g, "").trim() : "";
+
+        if (!currentAcc) {
+            st.innerHTML = topNick
+                ? `Вы не вошли в систему HLSR (<strong style="color:#a0aa95">Гость</strong>) • Верхний профиль: <span style="color:#d8ded3">${topNick}</span>`
+                : `Вы не вошли в систему HLSR (<strong style="color:#a0aa95">Гость</strong>)`;
+        } else if (topNick && topNick.toLowerCase() === currentAcc.name.toLowerCase()) {
+            const rl = currentAcc.role === "creator" ? "λ СОЗДАТЕЛЬ" : (currentAcc.role === "admin" ? "АДМИНИСТРАТОР" : "ИГРОК");
+            st.innerHTML = `Связанный профиль (Шапка + HLSR): <strong style="color:#ffa000">${currentAcc.name}</strong> • Ранг: <strong style="color:#ffa000">${rl}</strong>`;
+        }
+    };
+
+    if (typeof renderAccUI === "function") renderAccUI();
+})();
+</script>
+<script>
+(function() {
+    let lastTopUser = null;
+
+    // Читаем имя текущего аккаунта из верхней шапки сайта
+    function getTopHeaderAccountName() {
+        const els = Array.from(document.querySelectorAll("div, span, strong"));
+        const found = els.find(el =>
+            el.children.length === 0 &&
+            (el.textContent.includes("[Пользователь]") || el.textContent.includes("[Администратор]") || el.textContent.includes("[Создатель]"))
+        );
+        if (!found) return "GUEST_TOP";
+        return found.textContent.replace(/\[.*?\]/g, "").trim() || "GUEST_TOP";
+    }
+
+    // Возвращаем отдельные ключи хранилища для каждого верхнего аккаунта
+    function getScopedKeys() {
+        const topName = getTopHeaderAccountName();
+        return {
+            topName,
+            listKey: "hlsr_list_for_" + topName,
+            userKey: "hlsr_active_for_" + topName
+        };
+    }
+
+    // Загружаем базу 7-й вкладки строго для текущего верхнего аккаунта
+    function syncScopeWithTopHeader(forceRender) {
+        const keys = getScopedKeys();
+        if (keys.topName === lastTopUser && !forceRender) return;
+        lastTopUser = keys.topName;
+
+        const savedList = JSON.parse(localStorage.getItem(keys.listKey));
+        if (savedList && Array.isArray(savedList)) {
+            hlsrAccs = savedList;
+        } else {
+            // Для самого первого/системного аккаунта создаём базовый Creator_HL, для остальных — пустая база
+            hlsrAccs = (keys.topName === "Максим" || keys.topName === "Creator_HL")
+                ? [{ name: "Creator_HL", pass: "1337", role: "creator", cat: "All Categories [OWNER]", pb: "20:41" }]
+                : [];
+            localStorage.setItem(keys.listKey, JSON.stringify(hlsrAccs));
+        }
+
+        currentAcc = JSON.parse(localStorage.getItem(keys.userKey)) || null;
+        if (typeof window.renderAccUI === "function") window.renderAccUI();
+    }
+
+    // Переопределяем сохранение, вход, регистрацию и выход под индивидуальную ячейку верхнего аккаунта
+    window.saveAccState = function() {
+        const keys = getScopedKeys();
+        localStorage.setItem(keys.listKey, JSON.stringify(hlsrAccs));
+        if (currentAcc) {
+            localStorage.setItem(keys.userKey, JSON.stringify(currentAcc));
+        } else {
+            localStorage.removeItem(keys.userKey);
+        }
+        if (typeof window.renderAccUI === "function") window.renderAccUI();
+    };
+
+    window.loginAcc = function() {
+        const n = document.getElementById("loginName").value.trim();
+        const p = document.getElementById("loginPass").value.trim();
+        const found = hlsrAccs.find(a => a.name.toLowerCase() === n.toLowerCase());
+        if (!found) return showAccMsg("В этом профиле нет такого аккаунта HLSR.", true);
+
+        const passOk = (found.role === "creator")
+            ? (p === "1337" || p === "13331337" || p === found.pass)
+            : (p === found.pass);
+
+        if (!passOk) return showAccMsg("Неверный пароль.", true);
+        currentAcc = { ...found };
+        showAccMsg("Вход выполнен: " + currentAcc.name, false);
+        window.saveAccState();
+    };
+
+    window.registerAcc = function() {
+        const n = document.getElementById("regName").value.trim();
+        const p = document.getElementById("regPass").value.trim();
+        const c = document.getElementById("regCat").value.trim() || "Won";
+        if (!n || !p) return showAccMsg("Введите никнейм и пароль.", true);
+        if (hlsrAccs.some(a => a.name.toLowerCase() === n.toLowerCase())) {
+            return showAccMsg("Такой аккаунт уже есть в этом профиле!", true);
+        }
+        const topName = getTopHeaderAccountName();
+        // Если это твой главный/системный аккаунт в шапке и список пуст — можно стать Создателем
+        const isOwnerTop = (topName === "Максим" || topName === "Creator_HL") && !hlsrAccs.some(a => a.role === "creator");
+        const newAcc = { name: n, pass: p, role: isOwnerTop ? "creator" : "runner", cat: c, pb: "Не установлен" };
+        hlsrAccs.push(newAcc);
+        currentAcc = { ...newAcc };
+        document.getElementById("regName").value = "";
+        document.getElementById("regPass").value = "";
+        document.getElementById("regCat").value = "";
+        showAccMsg("Создан локальный аккаунт HLSR для профиля [" + topName + "]", false);
+        window.saveAccState();
+    };
+
+    window.logoutAcc = function() {
+        currentAcc = null;
+        showAccMsg("Выход выполнен (сохранено только для текущего верхнего профиля).", false);
+        window.saveAccState();
+    };
+
+    // Следим за переключением верхнего аккаунта в шапке каждые 400 мс и сразу переключаем базу 7-й вкладки
+    setInterval(() => syncScopeWithTopHeader(false), 400);
+    syncScopeWithTopHeader(true);
+})();
+</script>
+<script>
+(function() {
+    // 1. Убираем лишние формы входа/регистрации и кнопку выхода из 7-й вкладки
+    const authBox = document.getElementById("accAuthBox");
+    const btnOut = document.getElementById("btnLogout");
+    if (authBox) authBox.remove();
+    if (btnOut) btnOut.remove();
+
+    // 2. Определяем текущий активный аккаунт из верхней шапки сайта
+    function getActiveTopUser() {
+        const els = Array.from(document.querySelectorAll("div, span, strong"));
+        const found = els.find(el =>
+            el.children.length === 0 &&
+            (el.textContent.includes("[Пользователь]") || el.textContent.includes("[Администратор]") || el.textContent.includes("[Создатель]"))
+        );
+        if (!found) return null;
+        return found.textContent.replace(/\[.*?\]/g, "").trim() || null;
+    }
+
+    // 3. Обновляем общий список зарегистрированных аккаунтов сайта (первый аккаунт = Создатель)
+    function syncGlobalSiteAccounts() {
+        let siteUsers = JSON.parse(localStorage.getItem("hlsr_global_registry")) || [];
+        const activeNick = getActiveTopUser();
+
+        if (activeNick && !siteUsers.some(u => u.name.toLowerCase() === activeNick.toLowerCase())) {
+            const isFirstEver = siteUsers.length === 0;
+            siteUsers.push({
+                name: activeNick,
+                role: isFirstEver ? "creator" : "runner"
+            });
+            localStorage.setItem("hlsr_global_registry", JSON.stringify(siteUsers));
+        }
+
+        const st = document.getElementById("accCurrentStatus");
+        const list = document.getElementById("accListContainer");
+        if (!st || !list) return;
+
+        const currentUserObj = activeNick
+            ? siteUsers.find(u => u.name.toLowerCase() === activeNick.toLowerCase())
+            : null;
+        const isCreator = currentUserObj && currentUserObj.role === "creator";
+
+        if (currentUserObj) {
+            const rl = currentUserObj.role === "creator" ? "λ СОЗДАТЕЛЬ (ПЕРВЫЙ АККАУНТ)" : (currentUserObj.role === "admin" ? "АДМИНИСТРАТОР" : "ПОЛЬЗОВАТЕЛЬ");
+            st.innerHTML = `Вы вошли в шапке как: <strong style="color:#ffa000">${currentUserObj.name}</strong> • Ваш ранг: <strong style="color:#ffa000">${rl}</strong>`;
+        } else {
+            st.innerHTML = `Вы сейчас <strong style="color:#a0aa95">Гость</strong> (войдите через верхнюю шапку сайта)`;
+        }
+
+        if (siteUsers.length === 0) {
+            list.innerHTML = `<div style="color:#a0aa95;font-size:12px;">Пока нет зарегистрированных аккаунтов. Первый вошедший аккаунт станет Создателем!</div>`;
+            return;
+        }
+
+        list.innerHTML = siteUsers.map((u, idx) => {
+            let badge = `<span style="background:#3e4637;border:1px solid #889180;padding:2px 6px;font-size:11px;">ПОЛЬЗОВАТЕЛЬ</span>`;
+            if (u.role === "admin") badge = `<span style="background:#5a6850;border:1px solid #ffa000;color:#ffa000;padding:2px 6px;font-size:11px;font-weight:700;">АДМИНИСТРАТОР</span>`;
+            if (u.role === "creator") badge = `<span style="background:#ffa000;color:#000;padding:2px 6px;font-size:11px;font-weight:700;">λ СОЗДАТЕЛЬ [ЗАЩИЩЕНО]</span>`;
+
+            let ctrl = u.role === "creator" ? `<span style="font-size:11px;color:#a0aa95;">Первый аккаунт сайта</span>` : "";
+            if (isCreator && u.role !== "creator") {
+                const bt = u.role === "admin" ? "Снять админку" : "Сделать Администратором";
+                ctrl = `<div style="display:flex;gap:6px;">
+                    <button class="hl-btn" onclick="globalToggleAdmin('${u.name}')">${bt}</button>
+                    <button class="hl-btn" style="color:#ff8888;" onclick="globalDeleteUser('${u.name}')">Удалить</button>
+                </div>`;
+            }
+
+            return `<div style="background:#3e4637;border:1px solid #282e22;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div style="font-weight:700;font-size:13px;color:#d8ded3;">#${idx + 1} ${u.name} ${badge}</div>
+                ${ctrl}
+            </div>`;
+        }).join("");
+    }
+
+    window.globalToggleAdmin = function(name) {
+        let siteUsers = JSON.parse(localStorage.getItem("hlsr_global_registry")) || [];
+        const t = siteUsers.find(u => u.name === name);
+        if (!t || t.role === "creator") return;
+        t.role = t.role === "admin" ? "runner" : "admin";
+        localStorage.setItem("hlsr_global_registry", JSON.stringify(siteUsers));
+        syncGlobalSiteAccounts();
+    };
+
+    window.globalDeleteUser = function(name) {
+        let siteUsers = JSON.parse(localStorage.getItem("hlsr_global_registry")) || [];
+        const t = siteUsers.find(u => u.name === name);
+        if (!t || t.role === "creator") return;
+        siteUsers = siteUsers.filter(u => u.name !== name);
+        localStorage.setItem("hlsr_global_registry", JSON.stringify(siteUsers));
+        syncGlobalSiteAccounts();
+    };
+
+    setInterval(syncGlobalSiteAccounts, 500);
+    syncGlobalSiteAccounts();
+})();
+</script>
+<style id="vguiAuthenticTheme">
+body {
+    background-color: #2f362a !important;
+}
+header, .header, .container, .card, .panel, .box, .download-box, .warning-box,
+div[style*="background:#1"], div[style*="background:#2"], div[style*="background: #1"], div[style*="background: #2"] {
+    background-color: #4c5844 !important;
+    border-top: 1px solid #889180 !important;
+    border-left: 1px solid #889180 !important;
+    border-right: 1px solid #282e22 !important;
+    border-bottom: 1px solid #282e22 !important;
+}
+.sub-box, .inner-box, input, select {
+    background-color: #3e4637 !important;
+    border-top: 1px solid #282e22 !important;
+    border-left: 1px solid #282e22 !important;
+    border-right: 1px solid #889180 !important;
+    border-bottom: 1px solid #889180 !important;
+}
+button, .hl-btn, .tab-btn {
+    background-color: #4c5844 !important;
+    border-top: 1px solid #889180 !important;
+    border-left: 1px solid #889180 !important;
+    border-right: 1px solid #282e22 !important;
+    border-bottom: 1px solid #282e22 !important;
+}
+button:active, .hl-btn:active, .tab-btn.active {
+    background-color: #3e4637 !important;
+    border-top: 1px solid #282e22 !important;
+    border-left: 1px solid #282e22 !important;
+    border-right: 1px solid #889180 !important;
+    border-bottom: 1px solid #889180 !important;
+}
+</style>
+<script>
+(function() {
+    const THEMES = {
+        hl1: { body: "#2f362a", main: "#4c5844", sub: "#3e4637", light: "#889180", dark: "#282e22", accent: "#ffa000" },
+        op4: { body: "#182616", main: "#2b4228", sub: "#1e301c", light: "#5c8556", dark: "#111c10", accent: "#39ff14" },
+        bs:  { body: "#141f2b", main: "#26384d", sub: "#1b2838", light: "#53749c", dark: "#0f1721", accent: "#4da6ff" }
+    };
+    let currentTheme = "hl1";
+
+    function paintEntireSite(mode) {
+        currentTheme = mode || currentTheme;
+        const t = THEMES[currentTheme];
+        document.body.style.setProperty("background-color", t.body, "important");
+
+        document.querySelectorAll("div, section, header, footer, main, aside, article, nav, ul, li, pre, code").forEach(el => {
+            if (el.id === "bspCanvas") return;
+            const cs = getComputedStyle(el);
+            const bg = cs.backgroundColor;
+            // Проверяем, есть ли у блока любой тёмный/непрозрачный фон (не transparent)
+            const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+            if (!m) return;
+            const r = +m[1], g = +m[2], b = +m[3], a = m[4] !== undefined ? +m[4] : 1;
+            if (a < 0.1) return;
+
+            // Яркие акцентные плашки (оранжевые/зелёные/синие кнопки) не трогаем
+            if (r > 180 || g > 180 || b > 180) return;
+
+            // Если это вложенный подблок или карточка списочного пункта — делаем чуть темнее (t.sub), иначе основной фон (t.main)
+            const isNested = el.parentElement && el.parentElement !== document.body &&
+                             getComputedStyle(el.parentElement).backgroundColor !== "rgba(0, 0, 0, 0)";
+            el.style.setProperty("background-color", isNested ? t.sub : t.main, "important");
+
+            if (cs.borderTopWidth !== "0px" || cs.borderLeftWidth !== "0px") {
+                el.style.setProperty("border-top-color", isNested ? t.dark : t.light, "important");
+                el.style.setProperty("border-left-color", isNested ? t.dark : t.light, "important");
+                el.style.setProperty("border-right-color", isNested ? t.light : t.dark, "important");
+                el.style.setProperty("border-bottom-color", isNested ? t.light : t.dark, "important");
+            }
+        });
+
+        // Перекрашиваем заголовки и акцентные тексты под текущую тему
+        document.querySelectorAll("h1, h2, h3, h4, strong, .accent").forEach(el => {
+            if (el.closest("button")) return;
+            const c = getComputedStyle(el).color;
+            if (c.includes("255, 160") || c.includes("57, 255") || c.includes("77, 166") || c.includes("255, 152")) {
+                el.style.setProperty("color", t.accent, "important");
+            }
+        });
+    }
+
+    document.querySelectorAll("button").forEach(btn => {
+        const txt = btn.textContent || "";
+        if (txt.includes("HL1")) btn.addEventListener("click", () => setTimeout(() => paintEntireSite("hl1"), 20));
+        if (txt.includes("Opposing Force")) btn.addEventListener("click", () => setTimeout(() => paintEntireSite("op4"), 20));
+        if (txt.includes("Blue Shift")) btn.addEventListener("click", () => setTimeout(() => paintEntireSite("bs"), 20));
+    });
+
+    // Перекрашиваем при переключении вкладок и сразу при загрузке
+    document.addEventListener("click", () => setTimeout(() => paintEntireSite(currentTheme), 40));
+    paintEntireSite("hl1");
+})();
+</script>
+<script>
+(function() {
+    const GRID = [
+        ["800_1_a_loading.tga", "800_1_b_loading.tga", "800_1_c_loading.tga", "800_1_d_loading.tga"],
+        ["800_2_a_loading.tga", "800_2_b_loading.tga", "800_2_c_loading.tga", "800_2_d_loading.tga"],
+        ["800_3_a_loading.tga", "800_3_b_loading.tga", "800_3_c_loading.tga", "800_3_d_loading.tga"]
+    ];
+
+    function decodeTGA(buffer) {
+        const dv = new DataView(buffer);
+        const idLen = dv.getUint8(0);
+        const imgType = dv.getUint8(2);
+        const w = dv.getUint16(12, true);
+        const h = dv.getUint16(14, true);
+        const bpp = dv.getUint8(16);
+        const desc = dv.getUint8(17);
+        const topDown = (desc & 0x20) !== 0;
+        const bytes = bpp >> 3;
+        let ptr = 18 + idLen;
+
+        const img = new ImageData(w, h);
+        const out = img.data;
+        let px = 0, total = w * h;
+
+        function setPixel(idx, r, g, b, a) {
+            const x = idx % w;
+            const y = topDown ? Math.floor(idx / w) : (h - 1 - Math.floor(idx / w));
+            const o = (y * w + x) * 4;
+            out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = a;
+        }
+
+        if (imgType === 2) {
+            while (px < total) {
+                const b = dv.getUint8(ptr++), g = dv.getUint8(ptr++), r = dv.getUint8(ptr++);
+                const a = bytes === 4 ? dv.getUint8(ptr++) : 255;
+                setPixel(px++, r, g, b, a);
+            }
+        } else if (imgType === 10) {
+            while (px < total) {
+                const hdr = dv.getUint8(ptr++);
+                const count = (hdr & 0x7F) + 1;
+                if (hdr & 0x80) {
+                    const b = dv.getUint8(ptr++), g = dv.getUint8(ptr++), r = dv.getUint8(ptr++);
+                    const a = bytes === 4 ? dv.getUint8(ptr++) : 255;
+                    for (let i = 0; i < count && px < total; i++) setPixel(px++, r, g, b, a);
+                } else {
+                    for (let i = 0; i < count && px < total; i++) {
+                        const b = dv.getUint8(ptr++), g = dv.getUint8(ptr++), r = dv.getUint8(ptr++);
+                        const a = bytes === 4 ? dv.getUint8(ptr++) : 255;
+                        setPixel(px++, r, g, b, a);
+                    }
+                }
+            }
+        }
+        return img;
+    }
+
+    function applyStitchedBg(canvas) {
+        const url = canvas.toDataURL("image/jpeg", 0.92);
+        document.body.style.setProperty("background", `linear-gradient(rgba(30, 36, 26, 0.45), rgba(30, 36, 26, 0.65)), url('${url}') center center / cover fixed no-repeat`, "important");
+        const picker = document.getElementById("tgaManualPicker");
+        if (picker) picker.style.display = "none";
+    }
+
+    async function stitchFromBuffers(mapBuffers) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 800;
+        canvas.height = 600;
+        const ctx = canvas.getContext("2d");
+
+        let curY = 0;
+        for (let r = 0; r < GRID.length; r++) {
+            let curX = 0, rowH = 0;
+            for (let c = 0; c < GRID[r].length; c++) {
+                const name = GRID[r][c];
+                const buf = mapBuffers[name];
+                if (!buf) return false;
+                const imgData = decodeTGA(buf);
+                ctx.putImageData(imgData, curX, curY);
+                curX += imgData.width;
+                rowH = imgData.height;
+            }
+            curY += rowH;
+        }
+        applyStitchedBg(canvas);
+        return true;
+    }
+
+    async function tryAutoLoadTGA() {
+        try {
+            const buffers = {};
+            for (const row of GRID) {
+                for (const name of row) {
+                    const res = await fetch(name);
+                    if (!res.ok) throw new Error("fetch failed");
+                    buffers[name] = await res.arrayBuffer();
+                }
+            }
+            await stitchFromBuffers(buffers);
+        } catch (e) {
+            // Если открыто локально с диска (file://), показываем кнопку выбора 12 файлов
+            const box = document.createElement("label");
+            box.id = "tgaManualPicker";
+            box.style.cssText = "position:fixed;bottom:10px;left:10px;z-index:9999;background:#4c5844;color:#ffa000;border:1px solid #889180;padding:6px 10px;font-size:11px;cursor:pointer;font-weight:700;";
+            box.innerHTML = `Выбрать 12 файлов фона (.tga)<input type="file" multiple accept=".tga" style="display:none;">`;
+            box.querySelector("input").onchange = async function() {
+                const buffers = {};
+                for (const f of this.files) buffers[f.name.toLowerCase()] = await f.arrayBuffer();
+                await stitchFromBuffers(buffers);
+            };
+            document.body.appendChild(box);
+        }
+    }
+
+    tryAutoLoadTGA();
+})();
+</script>
